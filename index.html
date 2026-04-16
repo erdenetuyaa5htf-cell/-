@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Орос хэл: Градусын мастер</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700&display=swap');
+        body {
+            font-family: 'Comfortaa', cursive;
+            background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 650px;
+            width: 100%;
+            padding: 30px;
+        }
+        .drop-zone {
+            display: inline-block;
+            min-width: 120px;
+            height: 40px;
+            border-bottom: 3px solid #3b82f6;
+            margin: 0 5px;
+            vertical-align: bottom;
+            text-align: center;
+            font-weight: bold;
+            color: #1e40af;
+        }
+        .draggable {
+            background: #3b82f6;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            display: inline-block;
+            margin: 5px;
+        }
+        .draggable:hover { transform: scale(1.1); background: #2563eb; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <!-- Intro Screen -->
+    <div id="intro-screen" class="text-center">
+        <h1 class="text-3xl font-bold text-blue-700 mb-4">Градусын мастер 🌡️</h1>
+        <p class="text-gray-600 mb-6 italic">Орос хэлээр цаг агаар хэлж сурах интерактив тоглоом</p>
+        
+        <div class="bg-blue-50 p-6 rounded-xl text-left mb-6 border border-blue-100">
+            <h3 class="font-bold text-blue-800 mb-3 underline">Тоглоомын заавар:</h3>
+            <p class="text-sm text-gray-700 mb-4">Температурын тооноос хамаарч "градус"-ын төгсгөлийг зөв сонгох ёстой:</p>
+            <ul class="space-y-2 text-gray-700">
+                <li>🔹 <strong>1, 21, 31...</strong> ➡️ <span class="text-blue-600 font-bold">градус</span></li>
+                <li>🔹 <strong>2, 3, 4, 22...</strong> ➡️ <span class="text-blue-600 font-bold">градуса</span></li>
+                <li>🔹 <strong>5-20, 25-30...</strong> ➡️ <span class="text-blue-600 font-bold">градусов</span></li>
+            </ul>
+        </div>
+        <button onclick="startGame()" class="bg-blue-600 text-white px-10 py-3 rounded-full font-bold text-lg hover:bg-blue-700 shadow-lg transition-transform active:scale-95">Тоглож эхлэх</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="hidden">
+        <div class="flex justify-between items-center mb-6">
+            <span class="bg-blue-100 text-blue-800 px-4 py-1 rounded-full font-bold">Оноо: <span id="score">0</span></span>
+            <span id="level" class="text-gray-500 font-bold">Асуулт: 1/5</span>
+        </div>
+
+        <div id="question-container" class="text-xl leading-relaxed text-gray-800 mb-10 text-center">
+            <!-- Question text will appear here -->
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-4 mt-8">
+            <div class="draggable" onclick="selectAnswer('градус')">градус</div>
+            <div class="draggable" onclick="selectAnswer('градуса')">градуса</div>
+            <div class="draggable" onclick="selectAnswer('градусов')">градусов</div>
+        </div>
+        
+        <div id="feedback" class="text-center mt-6 h-8 font-bold"></div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="hidden text-center">
+        <h2 class="text-4xl mb-4">🏆</h2>
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">Гайхалтай!</h2>
+        <p class="text-gray-600 mb-6">Чи орос хэлний градусын дүрмийг амжилттай бататгалаа.<br>Нийт оноо: <span id="final-score" class="font-bold text-blue-600 text-2xl">0</span></p>
+        <button onclick="location.reload()" class="bg-green-500 text-white px-8 py-2 rounded-full font-bold hover:bg-green-600 shadow-md">Дахин тоглох</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { city: "Москве", temp: "+15", full: "Сегодня в Москве тепло. +15", correct: "градусов" },
+        { city: "Иркутске", temp: "+4", full: "Сегодня в Иркутске прохладно. +4", correct: "градуса" },
+        { city: "Завхан", temp: "-31", full: "Сегодня в аймаке Завхан холодно. -31", correct: "градус" },
+        { city: "Дархане", temp: "+16", full: "Сегодня у нас в Дархане тепло. +16", correct: "градусов" },
+        { city: "городе", temp: "+32", full: "Сегодня в городе жарко. +32", correct: "градуса" }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+
+    function startGame() {
+        document.getElementById('intro-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('level').innerText = `Асуулт: ${currentQ + 1}/5`;
+        document.getElementById('question-container').innerHTML = `
+            <p class="mb-4">${q.full} <span class="drop-zone" id="current-drop">...</span></p>
+            <p class="text-sm text-gray-500 italic">Тохирох нөхцөлийг сонгоод цэгүүдийн оронд тавиарай.</p>
+        `;
+        document.getElementById('feedback').innerText = '';
+    }
+
+    function selectAnswer(ans) {
+        const correct = questions[currentQ].correct;
+        const feedback = document.getElementById('feedback');
+        const dropZone = document.getElementById('current-drop');
+        
+        dropZone.innerText = ans;
+
+        if (ans === correct) {
+            score += 20;
+            document.getElementById('score').innerText = score;
+            feedback.innerText = "Маш сайн! ✨";
+            feedback.className = "text-center mt-6 h-8 font-bold text-green-600";
+            
+            setTimeout(() => {
+                currentQ++;
+                if (currentQ < questions.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1200);
+        } else {
+            feedback.innerText = "Буруу байна, дахин оролдоорой! 🧐";
+            feedback.className = "text-center mt-6 h-8 font-bold text-red-500";
+            setTimeout(() => {
+                dropZone.innerText = "...";
+                feedback.innerText = "";
+            }, 1000);
+        }
+    }
+
+    function showResult() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+    }
+</script>
+
+</body>
+</html>
